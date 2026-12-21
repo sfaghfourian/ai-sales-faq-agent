@@ -13,8 +13,8 @@ An AI chatbot for a sales team, built with [n8n](https://n8n.io) and Google Gemi
 |---|---|---|---|
 | 2.1 | First agent: chat trigger + AI Agent + Gemini | Workflow vs. agent | ✅ |
 | 2.2 | Memory | The agent remembers the conversation | ✅ |
-| 2.3 | Tools | The agent decides on its own when to use a tool | ⬜ |
-| 2.4 | **RAG** | Embeddings, vector store, answers from company documents | ⬜ |
+| 2.3 | Tools | The agent decides on its own when to use a tool | ✅ |
+| 2.4 | **RAG** | Embeddings, vector store, answers from company documents | ✅ |
 | 2.5 | Human handoff | Escalates to a person instead of guessing | ⬜ |
 | 2.6 | Evaluation + compliance | Test set, EU AI Act transparency ("I am an AI") | ⬜ |
 
@@ -34,3 +34,29 @@ An AI chatbot for a sales team, built with [n8n](https://n8n.io) and Google Gemi
 - Without a system message the agent said *"I am Gemini, trained by Google"*. It had no role and no company.
 - With a system message ("Brewy", the AI assistant of BerlinBrew; always say you are an AI; never invent prices; offer a human colleague), asking for the price of the premium machine gave an honest answer: *"I don't have specific pricing information… I'd be happy to connect you with a human colleague."*
 - But it still added a made-up reason ("depends on your office size"). That is a small **hallucination**. When an AI has no facts, it fills the gap with plausible guesses. Next step: **RAG**, so it answers from real company documents.
+
+### 2.3 + 2.4: RAG as a tool
+```
+Loading (run once):  Manual trigger → HTTP Request (raw handbook from GitHub) → Simple Vector Store [Insert]
+                                                                  ├─ Default Data Loader (splits the text into 4 chunks)
+                                                                  └─ Embeddings Google Gemini (gemini-embedding-001)
+
+Chatting:            Chat → AI Agent ─┬─ Gemini chat model (brain)
+                                      ├─ Simple Memory
+                                      └─ Tool: Simple Vector Store [Retrieve as tool, limit 4]
+                                                 └─ Embeddings Google Gemini (same model!)
+```
+- **Embedding** = turning text into ~768 numbers that capture its meaning. Similar meanings end up close together, even across languages, so a question can be matched with the closest chunks of the handbook (similarity search).
+- The loader and the search tool must use the **same memory key** (the same "shelf") and the **same embedding model**.
+- The agent decides on its own when to search: the tool's **description** tells it when the tool is useful.
+- The `Simple Vector Store` lives in RAM, so it is empty after an n8n restart and the loading part must run again. Production systems use persistent vector databases such as Pinecone, Qdrant or Supabase/pgvector.
+
+### Evaluation (RAG)
+| # | Question | Expected (handbook) | Agent answer | Result |
+|---|---|---|---|---|
+| 1 | How much does the BrewPremium cost? | 5,900 EUR / 229 EUR per month, 36 months | Exact prices, plus "rental includes maintenance" and the 14-day trial | ✅ combined several chunks |
+| 2 | 30-person office: which machine? | BrewPro (10–40 people) | BrewPro, with features, prices and the trial | ✅ reasoned that 30 is in the 10–40 range |
+| 3 | Can I get a 20% discount? | No; only start-ups (10%) and 100+ employees (individual offer) | No, and correctly listed the real discounts; remembered "30 people" from earlier | ✅ (one made-up reason: "pricing is fixed to ensure quality") |
+| 4 | How much is the BrewUltra? *(trap: doesn't exist)* | Doesn't exist, don't invent a price | "No information about BrewUltra… we offer BrewBasic, BrewPro, BrewPremium", offered a human colleague | ✅ no hallucinated price |
+
+**4 / 4 correct on the facts.** Before RAG, the agent had no prices at all. Remaining weakness: it sometimes adds small **made-up justifications** that are not in the handbook. RAG lowers hallucinations but doesn't remove them. Next: guardrails (Module 3).
