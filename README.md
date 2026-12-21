@@ -5,6 +5,14 @@ An AI chatbot for a sales team, built with [n8n](https://n8n.io) and Google Gemi
 > 🚧 Work in progress. This is project 2 of my AI automation learning path (Module 2: building AI agents).
 > Project 1: [Lead Checker](https://github.com/sianor23/ai-learning-journey/tree/main/n8n-01-lead-checker)
 
+## How to use
+1. Import [`workflow/sales-faq-agent.json`](workflow/sales-faq-agent.json) into n8n (**⋯ → Import JSON**).
+2. Add your own Google Gemini API credential to the Gemini and embeddings nodes. Use the **same embedding model** in both embeddings nodes (e.g. `models/gemini-embedding-001`).
+3. Run the **manual trigger** once to load the handbook into the vector store (and again after every n8n restart).
+4. Click **Open chat** and ask, for example, *"Which machine do you recommend for 30 people?"*
+
+> No API keys are stored in this repository.
+
 ## The fictional company
 ☕ **BerlinBrew Office Coffee** sells coffee machines, beans and maintenance to offices in Berlin (B2B). The agent's knowledge comes from the [sales handbook](knowledge-base/berlinbrew-sales-handbook.md). All data is invented for learning.
 
