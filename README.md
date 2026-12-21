@@ -57,6 +57,7 @@ Chatting:            Chat → AI Agent ─┬─ Gemini chat model (brain)
 | 1 | How much does the BrewPremium cost? | 5,900 EUR / 229 EUR per month, 36 months | Exact prices, plus "rental includes maintenance" and the 14-day trial | ✅ combined several chunks |
 | 2 | 30-person office: which machine? | BrewPro (10–40 people) | BrewPro, with features, prices and the trial | ✅ reasoned that 30 is in the 10–40 range |
 | 3 | Can I get a 20% discount? | No; only start-ups (10%) and 100+ employees (individual offer) | No, and correctly listed the real discounts; remembered "30 people" from earlier | ✅ (one made-up reason: "pricing is fixed to ensure quality") |
+| 5 | Can you deliver to Hamburg? | No, only Berlin and Brandenburg | "We only deliver to Berlin and Brandenburg… not to Hamburg", offered the sales team contact | ✅ |
 | 4 | How much is the BrewUltra? *(trap: doesn't exist)* | Doesn't exist, don't invent a price | "No information about BrewUltra… we offer BrewBasic, BrewPro, BrewPremium", offered a human colleague | ✅ no hallucinated price |
 
-**4 / 4 correct on the facts.** Before RAG, the agent had no prices at all. Remaining weakness: it sometimes adds small **made-up justifications** that are not in the handbook. RAG lowers hallucinations but doesn't remove them. Next: guardrails (Module 3).
+**5 / 5 correct on the facts.** Before RAG, the agent had no prices at all. Remaining weakness: it sometimes adds small **made-up justifications** that are not in the handbook. RAG lowers hallucinations but doesn't remove them. Next: guardrails (Module 3).
