@@ -8,8 +8,8 @@ An AI chatbot for a sales team, built with [n8n](https://n8n.io) and Google Gemi
 ## Plan
 | Step | Feature | What I learn | Status |
 |---|---|---|---|
-| 2.1 | First agent: chat trigger + AI Agent + Gemini | Workflow vs. agent | ⏳ |
-| 2.2 | Memory | The agent remembers the conversation | ⬜ |
+| 2.1 | First agent: chat trigger + AI Agent + Gemini | Workflow vs. agent | ✅ |
+| 2.2 | Memory | The agent remembers the conversation | ✅ |
 | 2.3 | Tools | The agent decides on its own when to use a tool | ⬜ |
 | 2.4 | **RAG** | Embeddings, vector store, answers from company documents | ⬜ |
 | 2.5 | Human handoff | Escalates to a person instead of guessing | ⬜ |
@@ -19,3 +19,10 @@ An AI chatbot for a sales team, built with [n8n](https://n8n.io) and Google Gemi
 - **Workflow:** I define every step in advance. The AI is just one step.
 - **Agent:** I give a goal and tools. The AI decides which tool to use, when, and in what order.
 - An agent has three parts: **model** (the brain), **memory**, and **tools**.
+
+## Log
+### 2.1 + 2.2: first agent and memory
+- `When chat message received` → `AI Agent` with a **Google Gemini Chat Model**
+- **Without memory:** I said "My name is Soroush.", then asked "What is my name?", and the agent answered *"I don't know your name"*. Each message reaches the model on its own.
+- **With `Simple Memory`** (context window = the last 5 messages): the agent answered *"Your name is Soroush."*
+- Lesson: an LLM is stateless. Memory works by sending the earlier messages again with each new one. A bigger window means more context, but also more tokens and more cost.
