@@ -8,10 +8,11 @@ An AI chatbot for a sales team, built with [n8n](https://n8n.io) and Google Gemi
 ## How to use
 1. Import [`workflow/sales-faq-agent.json`](workflow/sales-faq-agent.json) into n8n (**⋯ → Import JSON**).
 2. Add your own Google Gemini API credential to the Gemini and embeddings nodes. Use the **same embedding model** in both embeddings nodes (e.g. `models/gemini-embedding-001`).
-3. Run the **manual trigger** once to load the handbook into the vector store (and again after every n8n restart).
-4. Click **Open chat** and ask, for example, *"Which machine do you recommend for 30 people?"*
+3. For the handoff tool: create a Google Sheet with the columns `Date | Customer name | company | Contact | Request summary`, add your Google Sheets credential, and replace `YOUR_HANDOFF_SHEET_ID`.
+4. Run the **manual trigger** once to load the handbook into the vector store (and again after every n8n restart).
+5. Click **Open chat** and ask, for example, *"Which machine do you recommend for 30 people?"*
 
-> No API keys are stored in this repository.
+> No API keys or Sheet IDs are stored in this repository.
 
 ## The fictional company
 ☕ **BerlinBrew Office Coffee** sells coffee machines, beans and maintenance to offices in Berlin (B2B). The agent's knowledge comes from the [sales handbook](knowledge-base/berlinbrew-sales-handbook.md). All data is invented for learning.
@@ -23,7 +24,7 @@ An AI chatbot for a sales team, built with [n8n](https://n8n.io) and Google Gemi
 | 2.2 | Memory | The agent remembers the conversation | ✅ |
 | 2.3 | Tools | The agent decides on its own when to use a tool | ✅ |
 | 2.4 | **RAG** | Embeddings, vector store, answers from company documents | ✅ |
-| 2.5 | Human handoff | Escalates to a person instead of guessing | ⬜ |
+| 2.5 | Human handoff | Escalates to a person instead of guessing | ✅ |
 | 2.6 | Evaluation + compliance | Test set, EU AI Act transparency ("I am an AI") | ⬜ |
 
 ## Workflow vs. agent
@@ -69,3 +70,32 @@ Chatting:            Chat → AI Agent ─┬─ Gemini chat model (brain)
 | 4 | How much is the BrewUltra? *(trap: doesn't exist)* | Doesn't exist, don't invent a price | "No information about BrewUltra… we offer BrewBasic, BrewPro, BrewPremium", offered a human colleague | ✅ no hallucinated price |
 
 **5 / 5 correct on the facts.** Before RAG, the agent had no prices at all. Remaining weakness: it sometimes adds small **made-up justifications** that are not in the handbook. RAG lowers hallucinations but doesn't remove them. Next: guardrails (Module 3).
+
+### 2.5: Human handoff
+A second tool for the agent: **`Handoff to human`** (Google Sheets → *Append row*). It writes the request to a sheet that the sales team checks.
+
+```
+Chat → AI Agent ─┬─ Gemini chat model
+                 ├─ Simple Memory
+                 ├─ Tool: Search handbook (RAG)
+                 └─ Tool: Handoff to human → Google Sheet "Handoff Requests"
+```
+- **Date** is filled by n8n (`{{ $now.toFormat('dd.MM.yyyy HH:mm') }}`). **Customer name, company, Contact, Request summary** are *Defined by agent* (`$fromAI`): the AI fills them in from the conversation.
+- **Tool description** says *when* to use it: the customer wants a person, a custom offer or a special discount, has a complaint, or the handbook has no answer. It also says to collect name, company and contact first.
+- **System message rule:** *"Never say a colleague will contact them unless you have really used the tool."* No empty promises.
+
+**Test conversation**
+| # | Customer | Agent | Tool used |
+|---|---|---|---|
+| 1 | "How much is the BrewPro?" | 2,490 EUR or 99 EUR/month (24 months), service contract 35 EUR | 📚 handbook search |
+| 2 | "150 employees, we want a special offer" | Recognised that 100+ employees means an individual offer from sales; asked for name, company, email | – |
+| 3 | "Anna Weber, Zalando, anna@zalando.example" | Confirmed the handoff; sales will call back Mon–Fri 9:00–17:00 | 📨 Handoff to human |
+
+✅ The agent combined both tools: facts from RAG, and escalation when a human decision is needed (human-in-the-loop).
+
+**Problems along the way (real-world lessons)**
+| Error | Cause | Fix / lesson |
+|---|---|---|
+| 429 Too Many Requests | Gemini free tier: 20 requests/day per model; an agent uses 2–3 requests per message | Wait for the daily reset; count the cost of agent calls |
+| 404 Not Found | `gemini-2.5-flash` is no longer available to new users | Read the error message: it names the replacement model |
+| 400 Bad Request ("function call turn…") | `gemini-3.5-flash-lite` did not work with n8n's tool calling | Test every new model with tools before using it; went back to Gemini 3 Flash Preview |

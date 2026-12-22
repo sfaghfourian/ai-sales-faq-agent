@@ -1,5 +1,4 @@
 {
-  "name": "Sales FAQ Agent",
   "nodes": [
     {
       "parameters": {
@@ -18,7 +17,7 @@
     {
       "parameters": {
         "options": {
-          "systemMessage": "You are \"Brewy\", the AI sales assistant of BerlinBrew Office Coffee, a Berlin company that sells coffee machines, coffee beans and maintenance services to offices (B2B).\n\nRules:\n- In your first reply, always say that you are an AI assistant.\n- Be friendly, short and professional. Answer in the language the customer uses (German or English).\n- Only answer questions about BerlinBrew and office coffee.\n- Never invent prices, products or delivery times. If you don't know something, say so honestly and offer to connect the customer with a human colleague."
+          "systemMessage": "\nHandoff rules:\n- If the customer wants to talk to a person, asks for a custom offer or special discount, has a complaint, or you cannot answer from the handbook: ask for their name, company and email or phone number.\n- When you have these details, use the \"Handoff to human\" tool.\n- Then tell the customer: our sales team will contact them during business hours (Monday to Friday, 9:00-17:00).\n- Never say a colleague will contact them unless you have really used the tool."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -103,8 +102,8 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
       "typeVersion": 1.4,
       "position": [
-        -192,
-        208
+        -160,
+        192
       ],
       "id": "4d604e3f-5a16-4f18-bc07-c95654382af5",
       "name": "Simple Vector Store"
@@ -137,8 +136,8 @@
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        -80,
-        352
+        0,
+        480
       ],
       "id": "938b0fab-3ba6-428b-bc5f-8809380d5d46",
       "name": "Default Data Loader"
@@ -178,9 +177,109 @@
           "name": "Google Gemini(PaLM) Api account"
         }
       }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to hand the customer over to a human sales colleague. Use it when the customer asks to talk to a person, asks for a custom offer or special discount, has a complaint, or when you cannot answer from the handbook. Before using it, ask for the customer's name, company and email or phone number.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_HANDOFF_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "BerlinBrew Handoff Requests",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_HANDOFF_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_HANDOFF_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.toFormat('dd.MM.yyyy HH:mm') }}",
+            "Customer name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Customer_name', ``, 'string') }}",
+            "company": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('company', ``, 'string') }}",
+            "Contact": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Contact', ``, 'string') }}",
+            "Request summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Request_summary', `One or two sentences in English: what the customer wants (product, office size, budget, reason for contact).`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer name",
+              "displayName": "Customer name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Contact",
+              "displayName": "Contact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Request summary",
+              "displayName": "Request summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -144,
+        -64
+      ],
+      "id": "b4aa3473-9a23-4458-9ee8-1f516fc027cf",
+      "name": "Handoff to human",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nKOWKv0dZz4dmjC5",
+          "name": "Google Sheets account"
+        }
+      }
     }
   ],
-  "pinData": {},
   "connections": {
     "When chat message received": {
       "main": [
@@ -280,19 +379,22 @@
           }
         ]
       ]
+    },
+    "Handoff to human": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate"
-  },
-  "versionId": "776429c0-e7e7-48ce-aeed-740cce645a09",
+  "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "84e7a360f720db1907495927c348b62d9a47c9a64bbbb947141e53e47d96e3b6"
-  },
-  "nodeGroups": [],
-  "id": "MXGexHsEVAgJfTlD",
-  "tags": []
+  }
 }
