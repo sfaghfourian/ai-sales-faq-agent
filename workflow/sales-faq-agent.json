@@ -75,7 +75,7 @@
     },
     {
       "parameters": {
-        "url": "https://raw.githubusercontent.com/sianor23/ai-sales-faq-agent/main/knowledge-base/berlinbrew-sales-handbook.md",
+        "url": "https://raw.githubusercontent.com/sfaghfourian/ai-sales-faq-agent/main/knowledge-base/berlinbrew-sales-handbook.md",
         "options": {
           "response": {
             "response": {

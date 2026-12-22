@@ -3,7 +3,7 @@
 An AI chatbot for a sales team, built with [n8n](https://n8n.io) and Google Gemini. It talks to customers, remembers the conversation, answers from the company's own documents (**RAG**), and hands the customer to a human when it doesn't know the answer.
 
 > 🚧 Work in progress. This is project 2 of my AI automation learning path (Module 2: building AI agents).
-> Project 1: [Lead Checker](https://github.com/sianor23/ai-learning-journey/tree/main/n8n-01-lead-checker)
+> Project 1: [Lead Checker](https://github.com/sfaghfourian/ai-learning-journey/tree/main/n8n-01-lead-checker)
 
 ## How to use
 1. Import [`workflow/sales-faq-agent.json`](workflow/sales-faq-agent.json) into n8n (**⋯ → Import JSON**).
