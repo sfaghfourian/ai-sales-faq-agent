@@ -29,7 +29,6 @@
       "id": "d0c33da7-b225-4776-b4a2-0cbe86a87e9c",
       "name": "AI Agent",
       "retryOnFail": true,
-      "maxTries": 3,
       "waitBetweenTries": 5000
     },
     {
@@ -39,7 +38,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
-        -432,
+        -640,
         -64
       ],
       "id": "b545167b-67b4-4c38-b953-5945d1a45b0f",
@@ -56,8 +55,8 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.4,
       "position": [
-        -288,
-        -64
+        -304,
+        -32
       ],
       "id": "acb70697-6804-43d5-8952-78ad0466ec5b",
       "name": "Simple Memory"
@@ -270,8 +269,8 @@
       "type": "n8n-nodes-base.googleSheetsTool",
       "typeVersion": 4.7,
       "position": [
-        -144,
-        -64
+        -192,
+        0
       ],
       "id": "b4aa3473-9a23-4458-9ee8-1f516fc027cf",
       "name": "Handoff to human",
@@ -279,6 +278,26 @@
         "googleSheetsOAuth2Api": {
           "id": "nKOWKv0dZz4dmjC5",
           "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        -64
+      ],
+      "id": "b4c3319d-b511-4de0-9e32-c0f7299f30d0",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "HvfKRoRYFsDYkKCm",
+          "name": "Groq account"
         }
       }
     }
@@ -297,13 +316,7 @@
     },
     "Google Gemini Chat Model": {
       "ai_languageModel": [
-        [
-          {
-            "node": "AI Agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Simple Memory": {
@@ -389,6 +402,17 @@
           {
             "node": "AI Agent",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
             "index": 0
           }
         ]
