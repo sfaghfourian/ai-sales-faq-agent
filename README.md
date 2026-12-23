@@ -137,7 +137,7 @@ Tests C, D, E and the RAG re-check ran with the **Groq** chat model (`openai/gpt
 | Step | Feature | What I learn | Status |
 |---|---|---|---|
 | 3.1 | **Error workflow** | Get told automatically when the agent fails | ✅ |
-| 3.2 | Fallback model + guardrails | A backup model takes over when the main one fails | 🟡 |
+| 3.2 | Fallback model + token budget | A backup model takes over when the main one fails; fewer tokens per message | ✅ |
 | 3.3 | Monitoring | Log every conversation: question, answer, response time | ⬜ |
 | 3.4 | Evaluation | Automatic tests with a fixed set of questions | ⬜ |
 | 3.5 | Deployment + ROI | Public chat link, time and money saved | ⬜ |
@@ -172,3 +172,46 @@ File: [`workflow/brewy-error-handler.json`](workflow/brewy-error-handler.json)
 - It only runs for **production** executions (the published chat used by real customers), not for test runs in the editor.
 - An error log is the first step of monitoring: nobody watches n8n all day, but one look at the sheet each morning shows what broke.
 - The n8n *Production checklist* also suggests **Track time saved** (for ROI, step 3.5) and **MCP access** (left off for now, it is a security decision).
+
+### 3.2: Fallback model and token budget
+**Fallback model.** The AI Agent has *Enable Fallback Model* switched on. If the main model fails, the agent tries the second one, and the customer still gets an answer.
+
+```
+AI Agent ─┬─ Chat Model:     Groq openai/gpt-oss-120b  (main)
+          ├─ Fallback Model: Groq openai/gpt-oss-20b   (backup, own rate limit)
+          ├─ Simple Memory   (context window 3)
+          └─ Tools: handbook search (limit 3) · Handoff to human
+```
+
+**Test: break the main model on purpose.** I set the main model to `broken-model-test`.
+- Main model: error *"The model broken-model-test does not exist"*
+- Fallback model answered, and the execution ended with **Success** ✅
+- First answer was still wrong ("couldn't find the price"): the vector store had been emptied by an n8n restart. After reloading the handbook, the fallback model gave the correct BrewPro price. **A fallback keeps the agent running, but it doesn't guarantee the same quality, so the backup model needs its own tests.**
+
+**Problem: the main model failed on every message.** Logs showed `Groq Chat Model` → error → `Fallback Model` every time, and the handbook tool was never called. The error:
+> Rate limit reached for model `openai/gpt-oss-120b` … tokens per minute (TPM): **Limit 8000**, Used 4888, **Requested 4568**
+
+One model call needed about 4,500 tokens (system message + chat history + handbook chunks + tool descriptions), and one customer message needs 2–3 calls. So a single message used up the free per-minute budget.
+
+**Fix: a smaller token budget**
+- `Simple Memory` → context window **5 → 3** messages
+- Handbook search tool → **limit 4 → 3** chunks (2 was too few, see below)
+
+**Problem: duplicate chunks.** With limit 2 the agent still said it couldn't find the BrewPro price. The tool's output showed **the same chunk twice** (handbook lines 19–35, BrewPremium/beans/service). I had run the loading part several times, and an in-memory vector store in *Insert* mode **adds** documents, it doesn't replace them. Duplicates filled the result slots, so the chunk with the BrewPro price never came back.
+- Fix: **Clear Store** switched on in the loading `Simple Vector Store`, so every reload replaces the old data (4 chunks, no duplicates).
+- Lesson: **data hygiene** matters in RAG. Duplicate data pushes useful results out.
+
+**Before / after** (question: *"How much does the BrewPro cost?"*)
+
+| | Before | After |
+|---|---|---|
+| Model that answered | Fallback (20b), main model hit 429 | Main model (120b) |
+| Handbook tool used | No | Yes |
+| Answer | ❌ "couldn't find the price" | ✅ 2,490 EUR or 99 EUR/month (min. 24 months) |
+| Tokens for the whole message | ~9,000+ (over the TPM limit) | **2,336** |
+| Response time | error, then fallback | **1.5 s** |
+
+**Lessons**
+- Tokens are cost. Memory size and number of RAG chunks are a trade-off between cost/speed and how much the agent knows.
+- Every change (memory, limit, model) can break answers that worked before, so re-test after each change → automatic evaluation in step 3.4.
+- `Simple Memory` and `Simple Vector Store` live in RAM. n8n itself warns that production needs a persistent store (Redis/Postgres for memory, e.g. Supabase/Qdrant for vectors). An empty vector store is a **silent failure**: no error, just worse answers.
