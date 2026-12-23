@@ -130,3 +130,45 @@ Tests C, D, E and the RAG re-check ran with the **Groq** chat model (`openai/gpt
 - With Groq, answers sometimes show a literal `\n\n` and start with a cut-off "AI assistant." → refine the system message (say "I'm Brewy, the AI assistant" only in the first reply; use normal line breaks).
 - **Retry On Fail** (5 s apart) helps with short outages (**503**), but on a **429** each retry only uses more quota. Retries should depend on the error type → error workflow in Module 3.
 - The `Simple Vector Store` is in RAM: after every n8n restart the loading part must run again.
+
+---
+
+## Module 3: Operating the agent (making it production-ready)
+| Step | Feature | What I learn | Status |
+|---|---|---|---|
+| 3.1 | **Error workflow** | Get told automatically when the agent fails | ✅ |
+| 3.2 | Fallback model + guardrails | A backup model takes over when the main one fails | 🟡 |
+| 3.3 | Monitoring | Log every conversation: question, answer, response time | ⬜ |
+| 3.4 | Evaluation | Automatic tests with a fixed set of questions | ⬜ |
+| 3.5 | Deployment + ROI | Public chat link, time and money saved | ⬜ |
+
+### 3.1: Error workflow
+Before this step, if Brewy failed at 3 a.m. (for example a 429 quota error), nobody would know and the customer would get no answer. Now a separate workflow runs **automatically whenever the Sales FAQ Agent fails** and logs the error.
+
+```
+Brewy Error Handler:  Error Trigger → Google Sheets (Append row) → "BerlinBrew Error Log"
+Sales FAQ Agent:      Settings → Error workflow = Brewy Error Handler
+```
+File: [`workflow/brewy-error-handler.json`](workflow/brewy-error-handler.json)
+
+| Column | Expression |
+|---|---|
+| Date | `{{ $now.toFormat('dd.MM.yyyy HH:mm') }}` |
+| Workflow | `{{ $json.workflow.name }}` |
+| Node | `{{ $json.execution.lastNodeExecuted }}` |
+| Error message | `{{ $json.execution.error.message }}` |
+| Execution URL | `{{ $json.execution.url }}` |
+
+**Test:** *Fetch Test Event* on the Error Trigger creates a sample error. Result in the sheet:
+
+| Date | Workflow | Node | Error message |
+|---|---|---|---|
+| 23.12.2026 15:12 | Example Workflow | Node With Error | Example Error Message |
+
+✅ The row arrived with all five fields filled in.
+
+**Lessons**
+- The error workflow must be **published** before another workflow can select it (it is greyed out in the settings until then).
+- It only runs for **production** executions (the published chat used by real customers), not for test runs in the editor.
+- An error log is the first step of monitoring: nobody watches n8n all day, but one look at the sheet each morning shows what broke.
+- The n8n *Production checklist* also suggests **Track time saved** (for ROI, step 3.5) and **MCP access** (left off for now, it is a security decision).
